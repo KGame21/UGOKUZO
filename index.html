@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>うごく絵づくえ</title>
+<meta name="claude:search" content="1枚のイラストやレイヤー分けした絵（PSD・PNG）をブラウザで動かすアニメーション作成ツール。髪や服を塗って揺らす、上下左右や斜めの揺れ、開閉、まばたき・口パク・視線追従・物理の揺れを重ねて付けられ、MP4・GIF・APNG・連番PNG・スプライトシートに書き出す。白と青を基調にした編集画面で、ショートカットキーを変えられる。Live2D風、画像ゆらしメーカー、立ち絵アニメ。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1c20);--desk:light-dark(#e8eaee,#101114);--ink:light-dark(#17181c,#f1f2f4);--sub:light-dark(#5c606a,#a9adb8);--line:light-dark(#e1e3e8,#33353c);--soft:light-dark(#f2f3f6,#26282e);--acc:light-dark(#2b5cff,#7d9bff);--aink:light-dark(#fff,#0c1433);--tint:light-dark(#e9eeff,#27304f);--sh:0 1px 2px #0000001f,0 6px 20px #0000001a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 'Noto Sans JP','Hiragino Sans','Yu Gothic UI',sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button,select,.btn{min-height:36px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:0 12px;cursor:pointer}
+button:hover,.btn:hover{background:var(--soft)}button:disabled{opacity:.35;cursor:default}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media(pointer:coarse){button,select{min-height:42px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:16px;font-weight:700;margin:0 6px 0 0;white-space:nowrap;display:flex;align-items:center;gap:8px}h1 b{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--acc);color:var(--aink)}
+header button,header .btn{display:inline-flex;align-items:center;gap:6px;border-color:transparent;white-space:nowrap}header .ic{padding:0 9px}
+#go{background:var(--acc);color:var(--aink);font-weight:700}#go:hover{filter:brightness(1.1)}
+#dname{border:1px solid transparent;background:transparent;border-radius:8px;height:34px;padding:0 8px;width:150px;margin-right:auto;font-size:14px}#dname:hover,#dname:focus{border-color:var(--line)}
+.menu{position:relative}.menu summary{list-style:none}.menu summary::-webkit-details-marker{display:none}.menu>div{position:absolute;z-index:9;top:42px;left:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:6px;display:grid;width:max-content}.menu>div button{justify-content:flex-start}
+@media(max-width:900px){header .t{display:none}}@media(max-width:660px){#dname{flex:1;width:60px}h1 span{display:none}header{padding:6px 10px;gap:2px}}
+</style>
+<header><h1><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c4 0 4-12 8-12s4 12 8 12"/></svg></b><span>うごく絵づくえ</span></h1>
+<button id="open"></button><details class="menu" id="smp"><summary class="btn" style="display:inline-flex">見本</summary><div><button id="smp1">レイヤー分けした絵</button><button id="smp2">1枚の絵</button></div></details>
+<input id="dname" aria-label="作品名" maxlength="60"><button class="ic" id="undo"></button><button class="ic" id="redo"></button><button class="ic" id="help"></button><button id="save"></button><button id="go">書き出す</button>
+<input type="file" id="file" multiple accept="image/png,image/jpeg,image/webp,.psd,.json" hidden aria-label="絵を開く"><input type="file" id="addf" multiple accept="image/png,image/jpeg,image/webp" hidden aria-label="レイヤーを追加"></header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 348px;min-height:0}main.wide{grid-template-columns:minmax(0,1fr)}main.wide #side{display:none}
+#desk{position:relative;background:var(--desk);overflow:hidden;min-height:0}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.float{background:var(--bg);border-radius:14px;box-shadow:var(--sh)}
+#tools{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:2px;padding:5px}
+#tools button{border:0;background:transparent;width:56px;min-height:46px;padding:3px 0;font-size:13px;line-height:1.15;display:grid;justify-items:center;align-content:center;gap:2px;position:relative}
+#tools button:hover{background:var(--soft)}#tools [aria-pressed=true]{background:var(--acc)!important;color:var(--aink)}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:8;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:8px;white-space:nowrap;font-size:13px;pointer-events:none}
+#opt{position:absolute;left:92px;right:52px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+#opt>*{pointer-events:auto;padding:4px 12px;min-height:40px;display:flex;align-items:center;gap:8px;font-size:13px}#opt .seg{padding:4px}
+.seg button{border:0;min-height:32px}.seg [aria-pressed=true]{background:var(--tint);color:var(--acc);font-weight:700}
+input[type=range]{accent-color:var(--acc)}#opt input{width:110px}
+#fold{position:absolute;right:12px;top:12px;padding:0 9px;border:0;min-height:40px}
+#bar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;align-items:center;gap:2px;padding:4px;max-width:calc(100% - 16px)}
+#bar button{border:0;padding:0 9px;background:transparent;white-space:nowrap;display:flex;align-items:center;gap:5px}#bar button:hover{background:var(--soft)}#bar #play{background:var(--acc);color:var(--aink)}#bar i{width:1px;height:20px;background:var(--line);margin:0 4px}
+#time{width:120px}#zv{min-width:58px;justify-content:center;font-variant-numeric:tabular-nums}
+#toast{position:absolute;z-index:7;left:50%;bottom:72px;transform:translateX(-50%);width:max-content;max-width:88%;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;box-shadow:var(--sh)}
+#pip{position:absolute;overflow:hidden;border:1px solid var(--line);z-index:3}#pip>div{display:flex;align-items:center;height:32px;padding-left:10px;font-size:13px;cursor:move;touch-action:none;user-select:none;white-space:nowrap}#pip>div span{margin-right:auto;overflow:hidden}#pip button{border:0;min-height:32px;width:30px;padding:0;background:transparent}#pipc{display:block;touch-action:none}#pipg{position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,var(--acc) 55%)}
+#drop{position:absolute;z-index:9;inset:12px;border:3px dashed var(--acc);border-radius:18px;background:var(--tint);display:grid;place-items:center;font-size:20px;font-weight:700;pointer-events:none}
+@media(max-width:940px){main{grid-template-columns:minmax(0,1fr) 304px}#time{display:none}#bar .t{display:none}}
+@media(max-width:660px){main{grid-template-columns:none;grid-template-rows:48% minmax(0,1fr)}main.wide{grid-template-rows:minmax(0,1fr)}
+#tools{flex-direction:row;left:6px;right:6px;top:6px;gap:0;padding:3px}#tools button{width:auto;flex:1;min-height:42px;font-size:13px}#opt{left:6px;right:6px;top:62px}#opt>*{min-height:36px}#opt .tip{display:none}#opt input{width:84px}#fold{top:62px}[data-tip]::after{display:none}}
+</style>
+<main><section id="desk" aria-label="作業台"><canvas id="stage" aria-label="絵の表示と塗り分け"></canvas>
+<div id="tools" class="float" role="toolbar" aria-label="道具"></div><div id="opt"></div><button id="fold" class="float"></button>
+<div id="pip" class="float" hidden><div id="piph"><span>プレビュー</span><button id="pipm" aria-label="プレビューを小さく">−</button><button id="pipp" aria-label="プレビューを大きく">＋</button><button id="pipx" aria-label="プレビューを閉じる">×</button></div><canvas id="pipc"></canvas><div id="pipg" style="padding:0" aria-hidden="true"></div></div>
+<div id="bar" class="float"><button id="play"></button><input type="range" id="time" min="0" max="1000" value="0" aria-label="時間の位置"><i></i><button id="zo" aria-label="縮小">−</button><button id="zv" title="押すと100%に戻します">100%</button><button id="zi" aria-label="拡大">＋</button><button id="zc"></button><i></i><button id="pipb"></button></div>
+<div id="toast" role="status" hidden></div><div id="drop" hidden>ここに絵を落とす</div></section>
+<style>
+#side{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-left:1px solid var(--line)}
+#tabs{display:flex;gap:2px;margin:10px 14px;padding:3px;background:var(--soft);border-radius:11px}#tabs button{flex:1;border:0;min-height:32px;padding:0;color:var(--sub);background:transparent}#tabs [aria-selected=true]{color:var(--ink);font-weight:700;background:var(--bg);box-shadow:0 1px 3px #0003}
+.pane{overflow-y:auto;padding:0 14px 40px;scrollbar-width:thin}
+details.sec{border-top:1px solid var(--line)}details.sec>summary{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer;list-style:none;border-radius:8px}details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"";width:7px;height:7px;border:solid var(--sub);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;margin:0 3px}details.sec[open]>summary::before{transform:rotate(45deg)}
+details.sec>summary em{margin-left:auto;font-style:normal;font-weight:400;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}details.sec>div{padding-bottom:14px}
+.alls{display:flex;justify-content:flex-end}.alls button{border:0;font-size:13px;color:var(--sub);min-height:30px;padding:0 8px}
+p{margin:6px 0;font-size:13px;color:var(--sub)}
+#list{margin:0;padding:0;list-style:none;max-height:236px;overflow-y:auto;scrollbar-width:thin}
+#list li{display:flex;align-items:center;border-radius:8px}#list li:hover{background:var(--soft)}#list li.on{background:var(--tint)}#list li.on .n{color:var(--acc);font-weight:700}
+#list button{border:0;background:transparent;min-height:34px;padding:0 6px}#list .n{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list small{font-size:13px;color:var(--sub);padding-right:8px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}#list .r .n{padding-left:18px}#list i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:7px}#list .eye{width:32px;padding:0;color:var(--sub)}#list .off{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.row button{flex:1 1 auto;font-size:13px;padding:0 8px}
+.sl{display:grid;grid-template-columns:104px minmax(0,1fr) 46px;gap:8px;align-items:center;min-height:36px;font-size:13px}.sl input[type=range]{width:100%;height:28px}.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.sl:has(select){margin-block:5px}.sl select,.sl input[type=text]{grid-column:2/4;width:100%;font-size:16px}input[type=text]{min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px}
+.ck{display:flex;gap:10px;align-items:center;min-height:38px;font-size:13px}.ck input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}.chips button{min-height:32px;padding:0 10px;font-size:13px;border-radius:16px}.chips [aria-pressed=true]{background:var(--tint);color:var(--acc);border-color:var(--acc);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tiles button{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 4px;font-size:13px;line-height:1.25;border-radius:12px;color:var(--sub)}.tiles canvas{width:64px;height:52px}.tiles [aria-pressed=true]{background:var(--tint);border-color:var(--acc);color:var(--acc);font-weight:700}
+.big{width:100%;min-height:46px;background:var(--acc);color:var(--aink);border:0;font-weight:700;margin-top:12px}.big:hover{background:var(--acc);filter:brightness(1.1)}
+progress{width:100%;height:10px;accent-color:var(--acc)}#res :is(img,video){display:block;max-width:100%;max-height:280px;margin:10px auto;border-radius:8px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0/18px 18px}
+#err{color:light-dark(#b3142f,#ff9aa8)}input[type=color]{width:48px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}
+@media(max-width:660px){#side{border:0}#list{max-height:180px}}
+dialog{width:min(680px,calc(100vw - 24px));height:min(680px,calc(100dvh - 24px));border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);padding:0;box-shadow:var(--sh)}dialog::backdrop{background:#0008}
+dialog .in{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}dialog .hd{display:flex;gap:4px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}dialog .hd button{border:0}dialog .hd button:last-child{margin-left:auto}dialog .hd [aria-selected=true]{background:var(--tint);color:var(--acc);font-weight:700}dialog .bd{overflow-y:auto;padding:6px 20px 24px}
+dialog h3{font-size:15px;margin:18px 0 4px}dialog ol,dialog ul{margin:0;padding-left:1.4em}dialog li{margin:4px 0}
+.key{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);min-height:44px}.key button{min-width:104px;font-weight:700;background:var(--soft)}.key button.rec{background:var(--acc);color:var(--aink)}
+</style>
+<aside id="side"><div id="tabs" role="tablist"><button role="tab" id="t-parts">動き</button><button role="tab" id="t-scene">画面</button><button role="tab" id="t-out">書き出し</button></div>
+<div class="pane" id="p-parts"><details class="sec" data-sec="list" style="border:0"><summary>部品<em id="lcount"></em></summary><div><ul id="list"></ul><div class="row"><button id="addR">塗る範囲を追加</button><button id="addL">画像を重ねる</button><button id="rig">名前から自動設定</button></div></div></details><div id="props"></div></div>
+<div class="pane" id="p-scene" hidden></div>
+<div class="pane" id="p-out" hidden><div id="outf"></div><button class="big" id="run">書き出す</button><div id="prog" hidden><p id="ptext">準備しています</p><progress id="bar2" max="1" value="0"></progress><button id="stop">中止</button></div><p id="err" role="alert"></p><div id="res"></div>
+<details class="sec" data-sec="about"><summary>知っておくこと</summary><div><p>絵はこのブラウザの中だけで処理し、外へ送りません。作業内容はこのブラウザに自動で残りますが、大事なものは「保存」でファイルにしてください。</p><p>Live2Dの専用形式（moc3）は作れません。GIFは半透明を表せないので、ふちをきれいに残すならAPNGか連番PNGを選んでください。</p></div></details></div></aside></main>
+<dialog id="dlg" aria-label="使い方とショートカット"><div class="in"><div class="hd" role="tablist"><button role="tab" id="h-how">使い方</button><button role="tab" id="h-keys">ショートカット</button><button id="h-x">閉じる</button></div><div class="bd" id="hbody"></div></div></dialog>
+<script src="engine.js"></script><script src="sample.js"></script><script src="io.js"></script><script src="app.js"></script>
+</body></html>
