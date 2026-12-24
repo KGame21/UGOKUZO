@@ -68,15 +68,29 @@ function maskUrl(r) {
   r.mask.forEach((v, i) => { d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 255; });
   x.putImageData(d, 0, 0); u = c.toDataURL('image/png'); urls.set(r.mask, u); return u;
 }
-const pack = D => ({ app: 'ugoku-e', v: 1, name: D.name, w: D.w, h: D.h, sel: D.sel, scene: D.scene, layers: D.layers.map(l => ({ ...l, c: canvasUrl(l.c), regions: l.regions.map(r => ({ ...r, mask: maskUrl(r) })) })) });
+const pack = D => ({ app: 'ugoku-e', v: 2, name: D.name, w: D.w, h: D.h, sel: D.sel, scene: D.scene, layers: D.layers.map(l => ({ ...l, c: canvasUrl(l.c), regions: l.regions.map(r => ({ ...r, mask: maskUrl(r) })) })) });
+/* 外から来たデータなので、数値と種類を必ず確かめる */
+function cleanMotion(s, main) {
+  const d = newMotion(0, 0), o = main ? d : {}; s = s || {};
+  for (const k of ['amp', 'cyc', 'dir', 'phase', 'root', 'px', 'py', 'pv', ...(main ? ['follow', 'phys'] : [])]) { const v = Number(s[k]); if (Number.isFinite(v) && s[k] !== null && s[k] !== undefined) o[k] = v; else if (!main && !/^p[xy]$/.test(k)) o[k] = d[k]; }
+  o.type = PRESETS.some(p => p[2] === s.type) ? s.type : 'none'; o.preset = String(s.preset || '動きなし'); o.ease = s.ease in EASES ? s.ease : 'smooth';
+  if (main) o.extra = (Array.isArray(s.extra) ? s.extra : []).slice(0, 2).map(e => cleanMotion(e)); return o;
+}
 async function unpack(j) {
   if (!j || j.app !== 'ugoku-e' || !Array.isArray(j.layers)) throw Error('このツールの作業データではないようです。');
   const img = async u => { if (!/^data:image\/png;base64,/.test(u)) throw Error('作業データが壊れています。'); const i = new Image(); i.src = u; await i.decode(); const c = mkCanvas(i.naturalWidth, i.naturalHeight); c.getContext('2d').drawImage(i, 0, 0); return c; };
-  const D = { name: String(j.name || '無題'), w: +j.w, h: +j.h, sel: j.sel, scene: { ...SCENE, ...j.scene }, layers: [] };
+  const D = { name: String(j.name || '無題'), w: +j.w, h: +j.h, sel: j.sel, scene: { ...SCENE }, layers: [] }, N = (v, d) => Number.isFinite(Number(v)) && v !== null ? Number(v) : d;
+  if (!(D.w > 0 && D.h > 0 && D.w < 9000 && D.h < 9000)) throw Error('作業データが壊れています。');
+  for (const k in SCENE) if (j.scene && k in j.scene) D.scene[k] = typeof SCENE[k] === 'number' ? N(j.scene[k], SCENE[k]) : typeof SCENE[k] === 'boolean' ? !!j.scene[k] : String(j.scene[k]);
+  D.scene.T = clamp(D.scene.T, .5, 60);
   for (const s of j.layers) {
-    const l = { ...s, c: await img(s.c), m: { ...newMotion(0, 0), ...s.m }, regions: [] };
-    for (const q of s.regions || []) { const c = await img(q.mask), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; l.regions.push({ ...q, color: COLORS.includes(q.color) ? q.color : COLORS[0], mw: c.width, mh: c.height, m: { ...newMotion(0, 0), ...q.m }, mask: Uint8Array.from({ length: c.width * c.height }, (_, i) => d[i * 4]) }); }
+    const l = { ...s, id: String(s.id), name: String(s.name), parent: String(s.parent || ''), x: N(s.x, 0), y: N(s.y, 0), k: Math.max(.01, N(s.k, 1)), op: clamp(N(s.op, 1), 0, 1), c: await img(s.c), m: cleanMotion(s.m, 1), regions: [] };
+    for (const q of s.regions || []) { const c = await img(q.mask), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; l.regions.push({ ...q, id: String(q.id), name: String(q.name), feather: clamp(N(q.feather, 25), 0, 100), color: COLORS.includes(q.color) ? q.color : COLORS[0], mw: c.width, mh: c.height, m: cleanMotion(q.m, 1), mask: Uint8Array.from({ length: c.width * c.height }, (_, i) => d[i * 4]) }); }
     D.layers.push(l);
+  }
+  if (!(j.v >= 2)) { // 以前のデータは回転の大きさが長さだったので、角度に直す
+    const S = Math.max(D.w, D.h), fix = (m, b) => { for (const q of parts(m)) if (DEG.has(q.type)) q.amp = clamp(Math.round(q.amp / 1000 * S / reach(m, b) * 1800 / Math.PI * (q.type === 'boat' ? .8 : 1)) / 10, 0, 90); };
+    for (const l of D.layers) { fix(l.m, layerBox(l)); for (const r of l.regions) fix(r.m, regionBox(l, r)); }
   }
   return D;
 }
@@ -140,10 +154,10 @@ async function exportDoc(D, o, prog, stop) {
     mux.finalize(); return { blob: new Blob([mux.target.buffer], { type: 'video/mp4' }), ext: 'mp4', W, H, note: kind === 'vp9' ? 'このブラウザではH.264が使えないため、VP9のMP4です。' : '' };
   }
   if (o.fmt === 'gif') {
-    const { GIFEncoder, quantize, applyPalette } = await import(LIB.gif), g = GIFEncoder(), px = new Uint8Array(W * H), smp = [], fm = bg ? 'rgb565' : 'rgba4444';
+    const { GIFEncoder, quantize, applyPalette } = await import(LIB.gif), g = GIFEncoder(), px = new Uint8Array(W * H), smp = []; let clear = false;
     const all = []; const keep = N * W * H * 4 < 5e8;
-    for (let i = 0; i < N; i++) { frame(i); const d = x.getImageData(0, 0, W, H).data; if (!bg) for (let k = 3; k < d.length; k += 4) if (d[k] < 128) d[k] = d[k - 1] = d[k - 2] = d[k - 3] = 0; else d[k] = 255; if (i % Math.ceil(N / 5) === 0) for (let k = 0, st = Math.max(1, Math.round(W * H / 60000)) * 4; k < d.length; k += st) smp.push(d[k], d[k + 1], d[k + 2], d[k + 3]); if (!keep) throw Error('GIFには大きすぎます。サイズかコマ数を下げてください。'); all.push(d); await check(i + 1, N * 2); }
-    const pal = quantize(Uint8Array.from(smp), 256, { format: fm, oneBitAlpha: !bg }), ti = bg ? -1 : pal.findIndex(c => c[3] === 0), acc = i => Math.round(i * 100 / o.fps);
+    for (let i = 0; i < N; i++) { frame(i); const d = x.getImageData(0, 0, W, H).data; if (!bg) for (let k = 3; k < d.length; k += 4) if (d[k] < 128) clear = true, d[k] = d[k - 1] = d[k - 2] = d[k - 3] = 0; else d[k] = 255; if (i % Math.ceil(N / 5) === 0) for (let k = 0, st = Math.max(1, Math.round(W * H / 60000)) * 4; k < d.length; k += st) smp.push(d[k], d[k + 1], d[k + 2], d[k + 3]); if (!keep) throw Error('GIFには大きすぎます。サイズかコマ数を下げてください。'); all.push(d); await check(i + 1, N * 2); }
+    const fm = clear ? 'rgba4444' : 'rgb565', pal = quantize(Uint8Array.from(smp), 256, { format: fm, oneBitAlpha: clear }), ti = !clear ? -1 : pal.findIndex(c => c[3] === 0), acc = i => Math.round(i * 100 / o.fps);
     for (let i = 0; i < N; i++) { g.writeFrame(applyPalette(all[i], pal, fm), W, H, { palette: i ? undefined : pal, delay: (acc(i + 1) - acc(i)) * 10, transparent: ti >= 0, transparentIndex: Math.max(0, ti), dispose: ti >= 0 ? 2 : -1 }); all[i] = null; await check(N + i + 1, N * 2); }
     g.finish(); return { blob: new Blob([g.bytes()], { type: 'image/gif' }), ext: 'gif', W, H };
   }

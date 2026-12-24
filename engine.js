@@ -15,11 +15,11 @@ const PRESETS = [
   ['揺れる', 'そよ風', 'wave', 7, .25, 0, 1, 't'],
   ['揺れる', 'はためく（布）', 'flag', 14, .75, 0, 1, 't'],
   ['揺れる', 'はためく（旗・横）', 'flag', 14, .75, 90, 1, 'l'],
-  ['揺れる', '振り子', 'swing', 30, .5, 0, 0, 't'],
-  ['揺れる', 'しっぽ', 'tail', 55, .5, 0, 0, 'b'],
+  ['揺れる', '振り子', 'swing', 12, .5, 0, 0, 't'],
+  ['揺れる', 'しっぽ', 'tail', 11, .5, 0, 0, 'b'],
   ['揺れる', 'うねうね', 'snake', 12, .5, 0, 0, 'c'],
   ['揺れる', '左右に傾く', 'lean', 20, .5, 0, 0, 'b'],
-  ['揺れる', '船のゆれ', 'boat', 14, .25, 0, 0, 'b'],
+  ['揺れる', '船のゆれ', 'boat', 4, .25, 0, 0, 'b'],
   ['まっすぐ', '上下', 'slide', 16, .5, 90, 0, 'c'],
   ['まっすぐ', '左右', 'slide', 16, .5, 0, 0, 'c'],
   ['まっすぐ', '斜め（右上がり）', 'slide', 16, .5, 135, 0, 'c'],
@@ -42,23 +42,23 @@ const PRESETS = [
   ['弾む', 'ぽよん', 'jelly', 30, .75, 0, 0, 'b'],
   ['弾む', 'ぴょんぴょん', 'jump', 40, 1, 0, 0, 'b'],
   ['弾む', 'ボールのように弾む', 'ball', 70, .5, 0, 0, 'b'],
-  ['弾む', 'びくっ', 'startle', 26, .25, 0, 0, 'b'],
+  ['弾む', 'びくっ', 'startle', 45, .25, 0, 0, 'b'],
   ['弾む', 'ぷるぷる震える', 'tremble', 5, 1, 0, 0, 'c'],
   ['形が変わる', '大きく小さく', 'scale', 20, .5, 0, 0, 'c'],
   ['形が変わる', '縦に伸び縮み', 'stretchy', 24, .5, 0, 0, 'b'],
   ['形が変わる', '横に伸び縮み', 'stretchx', 24, .5, 0, 0, 'c'],
   ['形が変わる', 'ふくらむ', 'bulge', 26, .5, 0, 0, 'c'],
-  ['形が変わる', 'ねじれる', 'twist', 60, .25, 0, 0, 'c'],
+  ['形が変わる', 'ねじれる', 'twist', 25, .25, 0, 0, 'c'],
   ['形が変わる', 'ノイズ', 'glitch', 20, .5, 0, 0, 'c'],
   ['生きもの', '呼吸', 'breath', 9, .25, 0, 0, 'b'],
   ['生きもの', 'まばたき', 'blink', 100, 1, 0, 0, 'e'],
   ['生きもの', '口パク', 'mouth', 45, 1, 0, 0, 'c'],
-  ['生きもの', '首かしげ', 'swing', 12, .25, 0, 0, 'b'],
+  ['生きもの', '首かしげ', 'swing', 4, .25, 0, 0, 'b'],
   ['生きもの', 'うなずく', 'nod', 14, .5, 0, 0, 'b'],
   ['生きもの', 'いやいや', 'refuse', 12, .25, 0, 0, 'b'],
   ['生きもの', 'きょろきょろ', 'peek', 14, .25, 0, 0, 'c'],
-  ['生きもの', '手をふる', 'hand', 40, .25, 0, 0, 'b'],
-  ['生きもの', '耳ぴくっ', 'twitch', 30, .5, 0, 0, 'b'],
+  ['生きもの', '手をふる', 'hand', 18, .25, 0, 0, 'b'],
+  ['生きもの', '耳ぴくっ', 'twitch', 14, .5, 0, 0, 'b'],
   ['生きもの', '鼓動', 'heart', 16, 1, 0, 0, 'c'],
   ['自然', '炎', 'flame', 22, 1, 0, 1, 'b'],
   ['自然', '陽炎', 'haze', 4, .5, 0, 0, 'c'],
@@ -79,7 +79,11 @@ const PRESETS = [
 const DIR_TYPES = new Set(['sway', 'wave', 'flag', 'bounce', 'float', 'peek', 'tremble', 'spin', 'slide', 'eight', 'snake', 'scroll']);
 const ROOT_TYPES = new Set(['sway', 'wave', 'flag', 'bounce', 'flame', 'float', 'slide', 'none']);
 const NOAMP = new Set(['none', 'pin', 'spin', 'coin', 'coiny', 'scroll']);
-const LAYER_ONLY = new Set(['glow', 'flash', 'appear', 'flicker', 'scroll']); // 透明度やずらしで見せる動き
+const LAYER_ONLY = new Set(['glow', 'flash', 'appear', 'flicker', 'scroll', 'glitch']); // 透明度やずらしで見せる動き
+const DEG = new Set(['swing', 'tail', 'boat', 'twist', 'hand', 'twitch']); // 大きさを角度で持つ動き
+const FREE = new Set(['spin', 'coin', 'coiny', 'door', 'lid', 'openx', 'openy', 'fan', 'wings', 'scale', 'swing', 'leaf', 'ball', 'jump', 'scroll', 'stretchx', 'stretchy']); // 四辺を止めると崩れる動き
+const pinned = l => l.edge && !parts(l.m).some(q => FREE.has(q.type));
+const rad = (A, g) => A / g.S * 1000 * Math.PI / 180;
 const EASES = { smooth: 'なめらか', hold: '両端で止まる', quick: '両端で素早く', rush: '速く行きゆっくり戻る', steps: 'コマ撮り風' };
 // 0とπで両端に来る動きは、緩急の位相を逆にする
 const COS = new Set(['openx', 'openy', 'door', 'lid', 'fan', 'chomp', 'breath', 'nod', 'bulge', 'glow', 'coin', 'coiny', 'circle']);
@@ -99,8 +103,8 @@ const motionFns = {
   wave: (A, p, d) => (x, y, L, w) => { const s = A * w * (Math.sin(p - L * 2.6) + .25 * Math.sin(2 * p - L * 4)); ox = d.x * s; oy = d.y * s; },
   flag: (A, p, d) => (x, y, L, w) => { const s = A * w * (.8 * Math.sin(p - L * 5.5) + .4 * Math.sin(2 * p - L * 9)); ox = d.x * s; oy = d.y * s; },
   float: (A, p, d) => (x, y, L, w) => { const s = A * Math.sin(p) * w, c = A * .3 * Math.sin(2 * p + .8) * w; ox = d.x * s - d.y * c; oy = d.y * s + d.x * c; },
-  swing: (A, p, d, R) => rot(() => A / R * Math.sin(p)),
-  tail: (A, p, d, R) => rot(L => A / R * L * 1.5 * Math.sin(p - L * 1.8)),
+  swing: (A, p, d, R, g) => rot(() => rad(A, g) * Math.sin(p)),
+  tail: (A, p, d, R, g) => rot(L => rad(A, g) * L * 1.5 * Math.sin(p - L * 1.8)),
   bounce: (A, p, d) => { const u = (p / TAU % 1 + 1) % 1, k = A * Math.exp(-4 * u) * Math.sin(TAU * 3 * u); return (x, y, L, w) => { ox = d.x * k * w; oy = d.y * k * w; }; },
   jelly: (A, p, d, R) => { const k = A / R * Math.sin(p); return (x, y) => { ox = x * k * .8; oy = -y * k; }; },
   jump: (A, p, d, R) => { const h = Math.abs(Math.sin(p / 2)), k = A / R * .5 * Math.pow(1 - h, 3); return (x, y) => { ox = x * k; oy = -y * k - A * h; }; },
@@ -109,12 +113,12 @@ const motionFns = {
   heart: (A, p, d, R) => { const u = (p / TAU % 1 + 1) % 1, b = (c, s) => Math.exp(-Math.pow((u - c) / s, 2)), k = A / R * (b(.18, .06) + .6 * b(.4, .07)); return (x, y) => { ox = x * k; oy = y * k; }; },
   nod: (A, p, d, R) => { const s = .5 - .5 * Math.cos(p), k = A / R * s; return (x, y) => { ox = 0; oy = -y * k + A * .25 * s; }; },
   peek: (A, p, d) => { const u = (p / TAU % 1 + 1) % 1, s = smooth(u / .1) - 2 * smooth((u - .4) / .12) + smooth((u - .85) / .12); return () => { ox = d.x * A * s; oy = d.y * A * s; }; },
-  twitch: (A, p, d, R) => { const u = (p / TAU % 1 + 1) % 1, a = u < .3 ? A / R * Math.sin(u / .3 * TAU * 2) * (1 - u / .3) : 0; return rot(() => a); },
+  twitch: (A, p, d, R, g) => { const u = (p / TAU % 1 + 1) % 1, a = u < .3 ? rad(A, g) * Math.sin(u / .3 * TAU * 2) * (1 - u / .3) : 0; return rot(() => a); },
   flame: (A, p) => (x, y, L, w) => { ox = A * w * (.7 * Math.sin(p + L * -6) + .4 * Math.sin(2 * p - L * 11 + 1)); oy = -A * .6 * w * (.5 + .5 * Math.sin(2 * p - L * 4)); },
   haze: (A, p, d, R) => (x, y) => { ox = A * Math.sin(p * 2 + y / R * 22); oy = A * .5 * Math.sin(p + x / R * 14); },
   water: (A, p, d, R) => (x, y) => { ox = A * (Math.sin(p + y / R * 12) + .4 * Math.sin(2 * p - y / R * 21)); oy = A * .5 * Math.sin(p + x / R * 8); },
   ripple: (A, p) => (x, y, L) => { const r = Math.hypot(x, y) || 1, s = A * Math.sin(p - L * 16) * (1 - L * .7); ox = x / r * s; oy = y / r * s; },
-  twist: (A, p, d, R) => rot(L => A / R * Math.sin(p) * Math.pow(1 - Math.min(L, 1), 1.2) * 1.6),
+  twist: (A, p, d, R, g) => rot(L => rad(A, g) * Math.sin(p) * Math.pow(1 - Math.min(L, 1), 1.2) * 1.6),
   spin: (A, p, d) => rot(() => d.x < 0 ? -p : p),
   slide: (A, p, d) => { const k = A * Math.sin(p); return (x, y, L, w) => { ox = d.x * k * w; oy = d.y * k * w; }; },
   circle: (A, p) => { const a = A * Math.sin(p), b = -A * Math.cos(p); return () => { ox = a; oy = b; }; },
@@ -122,7 +126,7 @@ const motionFns = {
   leaf: (A, p, d, R) => { const s = Math.sin(p), a = -s * Math.min(.5, A / R), c = Math.cos(a), n = Math.sin(a); return (x, y) => { ox = x * c - y * n - x + A * s; oy = x * n + y * c - y - A * .5 * s * s; }; },
   snake: (A, p, d, R) => (x, y) => { const s = A * Math.sin(p - (x * -d.y + y * d.x) / R * 5); ox = d.x * s; oy = d.y * s; },
   lean: (A, p, d, R) => { const k = A / R * Math.sin(p); return (x, y) => { ox = -y * k; oy = 0; }; },
-  boat: (A, p, d, R) => { const a = A / R * .8 * Math.sin(p), c = Math.cos(a), n = Math.sin(a), h = A * .5 * Math.sin(2 * p + 1); return (x, y) => { ox = x * c - y * n - x; oy = x * n + y * c - y + h; }; },
+  boat: (A, p, d, R, g) => { const a = rad(A, g) * Math.sin(p), c = Math.cos(a), n = Math.sin(a), h = A * 1.6 * Math.sin(2 * p + 1); return (x, y) => { ox = x * c - y * n - x; oy = x * n + y * c - y + h; }; },
   openx: (A, p, d, R, g) => { const k = Math.min(.97, A / g.S * 10) * (.5 - .5 * Math.cos(p)); return x => { ox = -x * k; oy = 0; }; },
   openy: (A, p, d, R, g) => { const k = Math.min(.97, A / g.S * 10) * (.5 - .5 * Math.cos(p)); return (x, y) => { ox = 0; oy = -y * k; }; },
   door: (A, p, d, R, g) => { const a = Math.min(1, A / g.S * 10) * 1.5 * (.5 - .5 * Math.cos(p)), c = Math.cos(a) - 1, n = Math.sin(a) * .3 / R; return (x, y) => { ox = x * c; oy = y * Math.abs(x) * n; }; },
@@ -130,7 +134,9 @@ const motionFns = {
   wings: (A, p, d, R, g) => { const a = Math.min(1, A / g.S * 10) * 1.1 * Math.sin(p), c = Math.cos(a) - 1, n = Math.sin(a) * .7; return x => { ox = x * c; oy = -Math.abs(x) * n; }; },
   fan: (A, p, d, R, g) => { const k = Math.min(.95, A / g.S * 10) * (.5 - .5 * Math.cos(p)); return (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(x, -y) * (1 - k); ox = Math.sin(a) * r - x; oy = -Math.cos(a) * r - y; }; },
   chomp: (A, p, d, R) => { const k = A * (.5 - .5 * Math.cos(p)); return (x, y) => { ox = 0; oy = Math.tanh(y / R * 7) * k; }; },
-  ball: (A, p, d, R) => { const u = frac(p), v = u < .5 ? u / .5 : u < .8 ? (u - .5) / .3 : (u - .8) / .2, h = 4 * v * (1 - v) * (u < .5 ? 1 : u < .8 ? .36 : .14), k = .22 * Math.pow(1 - Math.min(1, 4 * v * (1 - v)), 4) * (u < .5 ? 1 : u < .8 ? .6 : .3); return (x, y) => { ox = x * k; oy = -y * k - A * h; }; },
+  ball: (A, p, d, R, g) => { // つぶれ方は、着地の前後で同じ値にそろえる
+    const u = frac(p), i = u < .5 ? 0 : u < .8 ? 1 : 2, v = [u / .5, (u - .5) / .3, (u - .8) / .2][i], b = 4 * v * (1 - v), h = b * [1, .36, .14][i], w = mix([.24, .15, .09][i], [.15, .09, .24][i], v);
+    const k = Math.min(1.2, A / g.S * 14) * w * Math.pow(1 - Math.min(1, b), 4); return (x, y) => { ox = x * k; oy = -y * k - A * h; }; },
   startle: (A, p, d, R) => { const u = frac(p), h = u < .35 ? Math.exp(-u * 9) * Math.sin(Math.min(1, u * 12) * Math.PI / 2) * (1 - smooth(u / .35)) : 0, j = h * Math.sin(u * 160) * A * .15; return (x, y) => { ox = j - x * h * A / R * .4; oy = y * h * A / R * .5 - h * A * .6; }; },
   scale: (A, p, d, R) => { const k = A / R * Math.sin(p); return (x, y) => { ox = x * k; oy = y * k; }; },
   stretchx: (A, p, d, R) => { const k = A / R * Math.sin(p); return x => { ox = x * k; oy = 0; }; },
@@ -138,7 +144,7 @@ const motionFns = {
   bulge: (A, p, d, R) => { const k = A / R * 2.4 * (.5 - .5 * Math.cos(p)); return (x, y, L) => { const s = k * Math.pow(Math.max(0, 1 - L * L), 2); ox = x * s; oy = y * s; }; },
   glitch: (A, p, d, R) => { const f = Math.floor(frac(p) * 12), on = [0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0][f]; return (x, y) => { const h = Math.sin(Math.floor(y / R * 9) * 91.7 + f * 37.3) * 43758.5; ox = on ? A * ((h - Math.floor(h)) * 2 - 1) : 0; oy = 0; }; },
   refuse: (A, p) => { const u = frac(p), s = u < .6 ? Math.sin(u / .6 * TAU * 3) * Math.sin(u / .6 * Math.PI) : 0; return (x, y, L) => { ox = A * s * Math.min(1, L * 1.6); oy = 0; }; },
-  hand: (A, p, d, R) => { const u = frac(p), a = u < .7 ? A / R * Math.sin(u / .7 * TAU * 3) * Math.sin(u / .7 * Math.PI) : 0; return rot(() => a); },
+  hand: (A, p, d, R, g) => { const u = frac(p), a = u < .7 ? rad(A, g) * Math.sin(u / .7 * TAU * 3) * Math.sin(u / .7 * Math.PI) : 0; return rot(() => a); },
   coin: (A, p) => { const c = Math.cos(p) - 1; return x => { ox = x * c; oy = 0; }; },
   coiny: (A, p) => { const c = Math.cos(p) - 1; return (x, y) => { ox = 0; oy = y * c; }; },
   blink: (A, p, d, R, g) => { const k = (1 - g.eye) * Math.min(.93, A / g.S * 9.3); return (x, y) => { ox = 0; oy = -y * k; }; },
@@ -153,7 +159,7 @@ const phaseOf = (q, g) => TAU * (q.cyc * g.t / g.T + q.phase / 100);
 function lightOf(m, g) {
   let o = 1;
   for (const q of parts(m)) {
-    const p = warp(phaseOf(q, g), q.ease, q.type), u = frac(p), k = q.amp / 100;
+    const p = warp(phaseOf(q, g), q.ease, q.type), u = frac(p), k = Math.min(1, q.amp / 100 * (g.pw ?? 1));
     if (q.type === 'glow') o *= 1 - k * (.5 - .5 * Math.cos(p)); else if (q.type === 'flash') o *= u < .5 ? 1 : 1 - k;
     else if (q.type === 'appear') o *= 1 - k * (1 - smooth(u / .25) * (1 - smooth((u - .65) / .25)));
     else if (q.type === 'flicker') o *= 1 - k * [0, 1, 0, 0, .6, 0, 0, 0, 0, 1, .3, 0, 0, 0, 0, 0][Math.floor(u * 16)];
@@ -166,8 +172,8 @@ function slideOf(m, g) { let x = 0, y = 0; for (const q of parts(m)) if (q.type 
 function prep(m, R, g, st) {
   const S = g.S, fs = [];
   for (const q of parts(m)) {
-    const mk = motionFns[q.type]; if (!mk) continue; const a = q.dir * Math.PI / 180;
-    fs.push([mk(q.amp / 1000 * S, warp(phaseOf(q, g), q.ease, q.type), { x: Math.cos(a), y: Math.sin(a) }, R, g), q.root]);
+    const mk = motionFns[q.type]; if (!mk || q.type === 'glitch' && !g.tile) continue; const a = q.dir * Math.PI / 180;
+    fs.push([mk(q.amp / 1000 * S * (q.type === 'blink' || q.type === 'mouth' ? 1 : g.pw), warp(phaseOf(q, g), q.ease, q.type), { x: Math.cos(a), y: Math.sin(a) }, R, g), q.root, q === m || q.px === undefined ? 0 : m.px - q.px, q === m || q.py === undefined ? 0 : m.py - q.py]);
   }
   const base = fs.length > 0;
   const F = m.follow / 1000 * S, fx = g.fx * F, fy = g.fy * F * .7;
@@ -177,7 +183,7 @@ function prep(m, R, g, st) {
   return (x, y) => {
     const rx = x - px, ry = y - py, L = Math.sqrt(rx * rx + ry * ry) / R, w = root ? smooth(L) : 1;
     let ax = 0, ay = 0;
-    for (let i = 0; i < fs.length; i++) { fs[i][0](rx, ry, L, fs[i][1] ? smooth(L) : 1); ax += ox; ay += oy; } // 重ねた動きは足し合わせる
+    for (let i = 0; i < fs.length; i++) { const f = fs[i], u = rx + f[2], v = ry + f[3], l = f[2] || f[3] ? Math.sqrt(u * u + v * v) / R : L; f[0](u, v, l, f[1] ? smooth(l) : 1); ax += ox; ay += oy; } // 重ねた動きは足し合わせる
     const c = 1 - .3 * Math.min(L * L, 1);
     ox = ax + fx * c + sx * w; oy = ay + fy * c + sy * w;
   };
@@ -266,10 +272,10 @@ function lookAt(t, sc) {
   return [Math.sin(p) * .85, Math.sin(2 * p + .6) * .5];
 }
 const newSim = () => ({ s: new Map(), fx: 0, fy: 0, grab: null });
-function globals(D, t, sim) { return { t, T: D.scene.T, S: Math.max(D.w, D.h), eye: eyeAt(t, D.scene), mouth: mouthAt(t, D.scene), talk: D.scene.talk, fx: sim.fx, fy: sim.fy }; }
+function globals(D, t, sim) { return { t, T: D.scene.T, S: Math.max(D.w, D.h), eye: eyeAt(t, D.scene), mouth: mouthAt(t, D.scene), talk: D.scene.talk, fx: sim.fx, fy: sim.fy, pw: (D.scene.power ?? 100) / 100 }; }
 function pose(D, t, sim) {
   const g = globals(D, t, sim), P = new Map();
-  for (const l of D.layers) P.set(l.id, { l, g, L: prep(l.m, reach(l.m, layerBox(l)), g, sim.s.get(l.id)) });
+  for (const l of D.layers) P.set(l.id, { l, g, L: sim.solo && sim.solo !== l.id ? null : prep(l.m, reach(l.m, layerBox(l)), g, sim.s.get(l.id)) });
   P.g = g; return P;
 }
 function up(P, l, x, y) { // 親の動きを順にかける
@@ -297,9 +303,9 @@ function stepSim(D, sim, t, dt) {
 }
 function deform(D, l, P, sim) {
   const q = meshOf(l, D), { rest, out, n, edge } = q; if (!P) return rest;
-  const me = P.get(l.id), regs = [], pins = [];
+  const me = P.get(l.id), regs = [], pins = [], hold = pinned(l);
   for (const r of l.regions) {
-    if (r.vis === false) continue;
+    if (r.vis === false || sim.solo && sim.solo !== r.id && r.m.type !== 'pin') continue;
     if (r.m.type === 'pin') { pins.push(weights(q, r)); continue; }
     const f = prep(r.m, reach(r.m, regionBox(l, r)), P.g, sim.s.get(r.id)); if (f) regs.push([f, weights(q, r)]);
   }
@@ -313,7 +319,7 @@ function deform(D, l, P, sim) {
     for (const w of pins) { dx *= 1 - w[i]; dy *= 1 - w[i]; }
     let X = x + dx, Y = y + dy;
     for (const f of chain) { f(X, Y); X += ox; Y += oy; }
-    if (l.edge) { X = x + (X - x) * edge[i * 2]; Y = y + (Y - y) * edge[i * 2 + 1]; }
+    if (hold) { X = x + (X - x) * edge[i * 2]; Y = y + (Y - y) * edge[i * 2 + 1]; }
     out[i * 2] = X; out[i * 2 + 1] = Y;
   }
   return out;
@@ -329,10 +335,11 @@ const GL = (() => {
 in vec2 p; in vec2 uv; uniform vec3 v; uniform vec2 res, off; out vec2 q;
 void main(){ vec2 s=(p*v.x+v.yz)/res*2.-1.; gl_Position=vec4(s.x,-s.y,0,1); q=uv+off; }`));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
-precision highp float; in vec2 q; uniform sampler2D t,m; uniform float op; uniform bool clip; out vec4 o;
-void main(){ o=texture(t,q)*op; if(clip) o*=texelFetch(m,ivec2(gl_FragCoord.xy),0).a; }`));
+precision highp float; in vec2 q; uniform sampler2D t,m; uniform float op; uniform bool clip; uniform vec3 nz; out vec4 o;
+float h(float a){ return fract(sin(a*91.7+nz.y*37.3)*43758.5)*2.-1.; }
+void main(){ vec2 c=q; if(nz.x>0.){ float b=floor(q.y*nz.z); c.x+=nz.x*h(b)*step(.1,h(b+50.)); if(c.x<0.||c.x>1.) discard; } o=texture(t,c)*op; if(clip) o*=texelFetch(m,ivec2(gl_FragCoord.xy),0).a; }`));
   gl.bindAttribLocation(pr, 0, 'p'); gl.bindAttribLocation(pr, 1, 'uv'); gl.linkProgram(pr); gl.useProgram(pr);
-  const U = {}; for (const n of ['v', 'res', 'off', 't', 'm', 'op', 'clip']) U[n] = gl.getUniformLocation(pr, n);
+  const U = {}; for (const n of ['v', 'res', 'off', 't', 'm', 'op', 'clip', 'nz']) U[n] = gl.getUniformLocation(pr, n);
   gl.uniform1i(U.t, 0); gl.uniform1i(U.m, 1);
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
   const pos = gl.createBuffer(), fbo = gl.createFramebuffer(), ftex = gl.createTexture();
@@ -370,7 +377,7 @@ void main(){ o=texture(t,q)*op; if(clip) o*=texelFetch(m,ivec2(gl_FragCoord.xy),
       gl.bindBuffer(gl.ARRAY_BUFFER, b.uv); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, pos); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ix); const g = P && P.g, off = g ? slideOf(l.m, g) : [0, 0], wr = off[0] || off[1] ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-      gl.activeTexture(gl.TEXTURE0); param([gl.TEXTURE_WRAP_S, wr], [gl.TEXTURE_WRAP_T, wr]); gl.uniform2f(U.off, ...off); gl.uniform1f(U.op, g ? l.op * lightOf(l.m, g) : l.op); gl.uniform1i(U.clip, clip ? 1 : 0);
+      gl.activeTexture(gl.TEXTURE0); param([gl.TEXTURE_WRAP_S, wr], [gl.TEXTURE_WRAP_T, wr]); gl.uniform2f(U.off, ...off); const gz = g && parts(l.m).find(k => k.type === 'glitch'), fr = gz ? Math.floor(frac(phaseOf(gz, g)) * 12) : 0; gl.uniform3f(U.nz, gz && [0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0][fr] ? gz.amp / 1000 * g.S * g.pw / lw(l) : 0, fr, 14); gl.uniform1f(U.op, g ? l.op * lightOf(l.m, g) : l.op); gl.uniform1i(U.clip, clip ? 1 : 0);
       gl.drawElements(gl.TRIANGLES, q.idx.length, gl.UNSIGNED_SHORT, 0);
     };
     let base = null;
@@ -384,7 +391,9 @@ void main(){ o=texture(t,q)*op; if(clip) o*=texelFetch(m,ivec2(gl_FragCoord.xy),
         gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ftex);
       }
       const A = [gl.ONE, gl.ONE_MINUS_SRC_ALPHA];
-      if (l.blend === 'multiply') gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, ...A);
+      if (l.blend === 'multiply') { // 透明な所では元の色のまま残るよう、2回に分けて重ねる
+        gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); draw(l, l.clip); gl.blendFuncSeparate(gl.ONE_MINUS_DST_ALPHA, gl.ONE, ...A);
+      }
       else if (l.blend === 'screen') gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, ...A);
       else if (l.blend === 'add') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
       else gl.blendFunc(...A);
@@ -438,7 +447,7 @@ function drawFrame(ctx, X, Y, W, H, D, t, sim, bg) {
   X = Math.round(X); Y = Math.round(Y); W = Math.round(W); H = Math.round(H);
   // 拡大して画面からはみ出すときは、見えるところだけ描く
   const x0 = Math.max(0, X), y0 = Math.max(0, Y), vw = Math.min(ctx.canvas.width, X + W) - x0, vh = Math.min(ctx.canvas.height, Y + H) - y0; if (vw < 1 || vh < 1) return;
-  const f = frameOf(D), k = W / f.w, [z, cx, cy] = camAt(D, t), s = k * z;
+  const f = frameOf(D), k = Math.max(W / f.w, H / f.h), [z, cx, cy] = camAt(D, t), s = k * z;
   const cv = GL.render(D, vw, vh, { s, tx: W / 2 - D.w / 2 * s + cx * W + X - x0, ty: H / 2 - D.h / 2 * s + cy * H + Y - y0 }, pose(D, t, sim), sim);
   ctx.save(); ctx.beginPath(); ctx.rect(X, Y, W, H); ctx.clip();
   if (bg) { ctx.fillStyle = bg; ctx.fillRect(X, Y, W, H); }

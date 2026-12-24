@@ -26,7 +26,7 @@ function anchor(m, b, at) {
 function applyPreset(m, name, b, T, q = m) { // q は重ねる動きの枠。支点は m と共有する
   const p = PRESETS.find(q => q[1] === name); if (!p) return;
   q.preset = name; q.type = p[2]; q.amp = p[3]; q.cyc = Math.max(1, Math.round(p[4] * T)); q.dir = p[5]; q.root = p[6]; q.ease = p[8] || 'smooth';
-  if (m.pv && q === m) anchor(m, b, p[7]);
+  if (q !== m) { q.pv = 1; anchor(q, b, p[7]); } else if (m.pv) anchor(m, b, p[7]);
 }
 const RULES = [
   [/アホ毛|ahoge/i, 'ahoge'], [/後ろ髪|後髪|うしろ髪|back.?hair|hair.?back/i, 'hairB'], [/前髪|bang|front.?hair|hair.?front/i, 'hairF'], [/髪|かみ|hair|おさげ|ツインテ|ポニ/i, 'hair'],
@@ -49,22 +49,22 @@ function autoRig(D) {
     if (r !== 'bg' && r !== 'body') l.parent = ['tail', 'arm', 'ribbon', 'cloth', 'face'].includes(r) ? (body && body !== l ? body.id : '') : ['fire', 'water'].includes(r) ? '' : inFace ? face.id : body ? body.id : '';
     switch (r) {
       case 'body': set(l, '呼吸', { amp: 6 }); break;
-      case 'face': set(l, '首かしげ', { amp: 7, follow: 16 }); break;
+      case 'face': set(l, '首かしげ', { amp: 1.5, follow: 16 }); break;
       case 'hairF': set(l, 'そよ風', { amp: 5, follow: 7, phys: 35 }); break;
       case 'hairB': set(l, 'そよ風', { amp: 9, follow: -9, phys: 40 }); break;
       case 'hair': set(l, 'なびく（髪）', { amp: 10, follow: 4, phys: 55 }); break;
-      case 'ahoge': set(l, 'しっぽ', { amp: 14, phys: 60 }); break;
+      case 'ahoge': set(l, 'しっぽ', { amp: 9, phys: 60 }); break;
       case 'eye': case 'iris': case 'lash': set(l, 'まばたき', { follow: r === 'iris' ? 12 : 5, amp: r === 'lash' ? 86 : 100 }, eb); if (by.eyeC) l.show = 'open'; break;
       case 'eyeC': l.show = 'closed'; l.m.follow = 5; break;
       case 'brow': l.m.follow = 6; break;
       case 'onface': l.m.follow = 7; break;
       case 'mouth': set(l, mouthPair ? '動きなし' : '口パク', { follow: 5 }); if (mouthPair) l.show = 'mclosed'; break;
       case 'mouthO': l.m.follow = 5; if (mouthPair) l.show = 'mopen'; break;
-      case 'ear': set(l, '耳ぴくっ', { amp: 14, cyc: Math.max(1, Math.round(T / 4)), phase: n * 13 % 60, follow: 2 }); break;
+      case 'ear': set(l, '耳ぴくっ', { amp: 8, cyc: Math.max(1, Math.round(T / 4)), phase: n * 13 % 60, follow: 2 }); break;
       case 'tail': set(l, 'しっぽ', { cyc: Math.max(1, Math.round(T * .25)) }); break;
       case 'ribbon': set(l, 'そよ風', { amp: 5, phys: 60 }); break;
       case 'cloth': set(l, 'はためく（布）', { amp: 10 }); break;
-      case 'arm': set(l, '振り子', { amp: 8, cyc: Math.max(1, Math.round(T * .25)) }); break;
+      case 'arm': set(l, '振り子', { amp: 3, cyc: Math.max(1, Math.round(T * .25)) }); break;
       case 'fire': set(l, '炎'); break;
       case 'water': set(l, '水面'); break;
     }
@@ -73,7 +73,8 @@ function autoRig(D) {
   return n;
 }
 
-const SCENE = { T: 4, cam: 'none', camAmt: 30, fx: 'none', fxAmt: 40, aspect: 'free', fit: 'cover', bg: '#ffffff', bgOn: false, blink: 1, talk: false, look: true };
+const SCENE = { T: 4, cam: 'none', camAmt: 30, fx: 'none', fxAmt: 40, aspect: 'free', fit: 'cover', bg: '#ffffff', bgOn: false, blink: 1, talk: false, look: true, power: 100 };
+const locked = l => l.lock ?? l.edge;
 const newDoc = (w, h) => ({ w, h, layers: [], sel: null, scene: { ...SCENE }, name: '無題' });
 
 function drawSample() {
@@ -153,9 +154,9 @@ function sampleSingle() {
     const d = g.getImageData(0, 0, r.mw, r.mh).data; r.mask = Uint8Array.from({ length: r.mw * r.mh }, (_, i) => d[i * 4 + 3] > 128 ? 255 : 0);
     r.feather = f; applyPreset(r.m, preset, regionBox(L, r), D.scene.T); Object.assign(r.m, o); L.regions.push(r); return r;
   };
-  reg('頭', ['顔', '前髪', '横髪 左', '横髪 右', '耳 左', '耳 右', 'アホ毛'], '首かしげ', { amp: 8, follow: 14 }, 45);
+  reg('頭', ['顔', '前髪', '横髪 左', '横髪 右', '耳 左', '耳 右', 'アホ毛'], '首かしげ', { amp: 1.2, follow: 14 }, 45);
   reg('横髪', ['横髪 左', '横髪 右'], 'なびく（髪）', { amp: 9, phys: 40 }, 22, [300, 200, 400, 340]);
-  reg('しっぽ', ['しっぽ'], 'しっぽ', { amp: 34, cyc: 1 }, 40, [0, 1050, 780, 200]);
+  reg('しっぽ', ['しっぽ'], 'しっぽ', { amp: 6, cyc: 1 }, 40, [0, 1050, 780, 200]);
   const e = reg('目', ['白目'], 'まばたき', { amp: 88 }, 7), kx = e.mw / S.w;
   e.mask = e.mask.map((v, i) => { const X = (i % e.mw + .5) / kx, Y = ((i / e.mw | 0) + .5) / kx; return [425, 575].some(c => Math.hypot((X - c) / 72, (Y - 505) / 62) < 1) ? 255 : 0; }); e.m.py = 556; e.m.pv = 0;
   reg('胸のリボン', ['リボン'], 'ぷるん', { amp: 12 }, 25);
